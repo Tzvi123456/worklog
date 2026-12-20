@@ -1,0 +1,18 @@
+.build/
+dist/
+.DS_Store
+# Exports hold client data: never commit them
+/*.csv
+/*.pdf
+/*.zip
+/exports/
+.claude/
+update-log.txt
+
+# Full exports and working folders hold client data: never commit them
+/Worklog export*/
+/Worklog *.csv
+/Worklog *.pdf
+
+# One-time helper for the owner; not part of the project
+/Clean History.command
