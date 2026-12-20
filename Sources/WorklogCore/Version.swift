@@ -7,8 +7,8 @@ public enum WorklogInfo {
     public static let bundleID = "local.worklog.app"
     /// The public GitHub repository that releases are downloaded from, as "owner/name". Empty = this
     /// build has no updates. `Set Up Updates.command` fills in this and the key below.
-    public static let updatesRepo = ""
+    public static let updatesRepo = "Tzvi123456/worklog"
     /// The public half of the key that releases are signed with. The app installs an update only
     /// if it was signed with the private half, which stays in the releaser's keychain.
-    public static let updatesKey = ""
+    public static let updatesKey = "mdkDBvBqT98FO/g/kIuxAbHJtE0LrqUZBGX8HJhCXLs="
 }
