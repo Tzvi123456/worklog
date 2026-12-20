@@ -26,6 +26,9 @@ let package = Package(
             linkerSettings: [
                 // Inside Worklog.app the Sparkle framework sits in Contents/Frameworks.
                 .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"]),
+                // Apple's on-device model exists only on macOS 26 and later: link it weakly so
+                // Worklog still opens on macOS 14 and 15 (it then drafts notes without it).
+                .unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"]),
             ]
         ),
         .testTarget(name: "WorklogCoreTests", dependencies: ["WorklogCore"]),

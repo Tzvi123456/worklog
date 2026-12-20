@@ -310,7 +310,7 @@ public enum ExportSchema {
                     "screenshotIntervalMinutes", "screenshotRetentionDays", "excludedApps", "userName", "defaultRate", "currency",
                     "roundingMinutes", "projects", "defaultProjectID", "currentProjectID", "pausedUntil",
                     "pausedIndefinitely", "onboardingDone", "mcpEnabled", "mcpReadOnly", "mcpScreenshots", "llmNotesEnabled",
-                    "llmModel", "toolNameExceptions", "askWhichJob", "askWithOneProject", "askAfterMinutes", "suggestSwitch", "lastJobID",
+                    "llmModel", "onDeviceNotes", "toolNameExceptions", "askWhichJob", "askWithOneProject", "askAfterMinutes", "suggestSwitch", "lastJobID",
                     "projectChosenAt"]
         return keys.map { "WorklogSettings." + $0 }
     }()

@@ -1,7 +1,7 @@
 /// The one place Worklog's version, identifier and update feed are written. `build.sh` reads this
 /// file to stamp and sign the app, and the agent helper reports the version.
 public enum WorklogInfo {
-    public static let version = "2.2.1"
+    public static let version = "2.2.2"
     /// The app's bundle identifier. macOS ties permissions and preferences to it, so changing it
     /// after people have installed Worklog makes them grant permissions again.
     public static let bundleID = "local.worklog.app"

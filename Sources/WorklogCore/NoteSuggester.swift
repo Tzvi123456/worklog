@@ -127,6 +127,71 @@ public enum NoteSuggester {
         spent. Do not invent work that the evidence does not show. Reply with the note only.
         """
 
+    /// For Apple's small on-device model, which needs firmer rules than a large model: it tends to
+    /// add filler ("as requested", "successfully") that the evidence doesn't show.
+    public static let onDeviceInstructions = """
+        You write one timesheet note that a client will read: a single sentence in plain English, past \
+        tense, at most 25 words, starting with a capital letter and ending with a full stop. \
+        Base it only on the evidence you are given and cover its two or three main items. Rewrite them \
+        as plain words: leave out symbols, dashes, file names, "Re:", numbers in brackets and words \
+        like "host", "inbox", "screen" or "pull request". Never add an action, detail, reason or result \
+        that the evidence does not state. Do not name any app, tool, website or AI assistant, and do \
+        not mention time. Reply with the note only, no quotes.
+
+        Two examples from an unrelated client, to show the form only (never reuse their words):
+        Evidence "Fix typo on menu page", "Add gluten-free tag" gives: Fixed a typo on the menu page and added a gluten-free tag.
+        Evidence "Spring catalogue – draft", "Supplier prices (3)" gives: Worked on the spring catalogue draft and supplier prices.
+        """
+
+    /// The evidence for the on-device model: what was worked on, without dates or durations.
+    /// Returns nil when there is too little to write from.
+    public static func onDevicePrompt(_ ev: NoteEvidence) -> String? {
+        var lines: [String] = []
+        if !ev.commits.isEmpty {
+            lines.append("Changes made:")
+            lines += ev.commits.prefix(10).map { "- " + $0 }
+        }
+        let shown = ev.activities.filter { $0.minutes >= 2 }.prefix(12)
+        let activities = shown.isEmpty ? ev.activities.prefix(4) : shown
+        if !activities.isEmpty {
+            lines.append("What was on screen, most time first:")
+            lines += activities.map { "- " + $0.subject }
+        }
+        guard !lines.isEmpty else { return nil }
+        if !ev.earlierNotes.isEmpty {
+            lines.append("Earlier notes for this client, for tone only:")
+            lines += ev.earlierNotes.prefix(3).map { "- " + $0 }
+        }
+        lines.append("")
+        lines.append("Write the note.")
+        return lines.joined(separator: "\n")
+    }
+
+    /// Words from the examples in `onDeviceInstructions`. With too little evidence the small model
+    /// sometimes repeats an example; such a reply is thrown away.
+    static let exampleWords = ["menu page", "gluten", "catalogue", "supplier"]
+
+    /// Whether a reply is about this entry rather than an echo of the instructions' examples.
+    public static func isUsable(_ draft: String, prompt: String) -> Bool {
+        let d = draft.lowercased(), p = prompt.lowercased()
+        return !draft.isEmpty && !exampleWords.contains { d.contains($0) && !p.contains($0) }
+    }
+
+    /// Tidies a model's reply into a note: one paragraph, no wrapping quotes or "Note:" label,
+    /// no app or tool names, ending with a full stop.
+    public static func cleanDraft(_ reply: String, appNames: Set<String>, settings: WorklogSettings) -> String {
+        var t = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+        for label in ["Note:", "Timesheet note:", "Customer note:"] where t.lowercased().hasPrefix(label.lowercased()) {
+            t = String(t.dropFirst(label.count)).trimmingCharacters(in: .whitespaces)
+        }
+        t = t.trimmingCharacters(in: CharacterSet(charactersIn: "\"'“”‘’ "))
+        t = t.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }.joined(separator: " ")
+        t = ToolNames.scrub(t, extra: appNames, ignoring: ToolNames.exceptions(settings))
+        if let last = t.last, !".!?".contains(last) { t += "." }
+        return t
+    }
+
     /// The exact text sent to the model when the optional Claude drafting is used.
     public static func prompt(_ ev: NoteEvidence, entry: TimesheetEntry, project: Project?) -> String {
         var lines = [instructions, "", "Project: \(project?.name ?? entry.projectID)", "Client: \(project?.client ?? "")",

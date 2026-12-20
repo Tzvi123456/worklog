@@ -240,8 +240,16 @@ public enum ToolNames {
                 for tail in [",", ".", " and"] { out = out.replacingOccurrences(of: " \(sep)\(tail)", with: tail) }
             }
         }
-        return out.replacingOccurrences(of: " ,", with: ",").replacingOccurrences(of: " .", with: ".")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        out = out.replacingOccurrences(of: " ,", with: ",").replacingOccurrences(of: " .", with: ".")
+        // A removed name can also leave its little words behind: "the page in." → "the page.",
+        // "in and." → ".". Only when the text actually lost a name, so a note is never reworded otherwise.
+        if out != text {
+            for _ in 0..<3 {
+                out = out.replacingOccurrences(of: #"\s+(in|with|using|via|through|on|and|or|from)(?=\s*(?:[.,;!?]|$))"#,
+                                               with: "", options: [.regularExpression, .caseInsensitive])
+            }
+        }
+        return out.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

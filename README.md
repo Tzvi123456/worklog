@@ -53,9 +53,15 @@ or tool name in the note (allow a word in Settings → Notes if it is flagged wr
 
 **Suggest** drafts a note from the entry's window titles, commit messages (from the project's
 repository folder, Settings → Projects) and your earlier notes, with app names removed. It is only
-a draft until you press Use. By default the draft is made on this Mac and is rough. If you turn on "Draft notes with
-Claude" and add an Anthropic API key, Suggest first shows the exact text, and sends it only when
-you press Send.
+a draft until you press Use. There are three ways it can write the draft:
+
+- **Apple Intelligence** (on by default where available: macOS 26 or later on Apple silicon, with
+  Apple Intelligence turned on). Apple's model runs on this Mac, so nothing is sent anywhere. It
+  writes a readable sentence but can get details wrong, so read it before using it.
+- **A rough draft** made from the main window titles or commit messages, when Apple Intelligence
+  is off or unavailable, or when its answer can't be used.
+- **Claude**, if you turn on "Draft notes with Claude" and add an Anthropic API key. Suggest first
+  shows the exact text, and sends it only when you press Send.
 
 An entry's duration is the sum of its sessions, so it is less than End minus Start when you took
 breaks. An agent can split an entry into two or merge them back (see docs/MCP.md).

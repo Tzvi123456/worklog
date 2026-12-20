@@ -1,5 +1,14 @@
 # Changes
 
+## 2.2.2
+
+- **Better note suggestions.** On a Mac with Apple Intelligence, Suggest now writes the draft with
+  Apple's own model, which runs on your Mac: nothing is sent anywhere. You can turn it off in
+  Settings → Notes. Elsewhere Suggest works as before.
+- **Notes** lists the newest day first.
+- When a permission is missing, the banner at the top now says what to do and opens the right
+  page of System Settings.
+
 ## 2.2.1
 
 - A new app icon.

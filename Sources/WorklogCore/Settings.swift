@@ -108,6 +108,9 @@ public struct WorklogSettings: Codable, Equatable, Sendable {
     /// When on, "Suggest note" may send an entry's evidence to the Anthropic API (after showing it).
     public var llmNotesEnabled: Bool = false
     public var llmModel: String = "claude-opus-5-5"
+    /// "Suggest" drafts with Apple's on-device model (Apple Intelligence) when the Mac has it.
+    /// Nothing leaves the Mac, so it is on unless the user turns it off.
+    public var onDeviceNotes: Bool = true
     /// Words the tool-name check should not flag in customer notes.
     public var toolNameExceptions: [String] = []
 
@@ -160,6 +163,7 @@ public struct WorklogSettings: Codable, Equatable, Sendable {
         mcpScreenshots = try c.decodeIfPresent(Bool.self, forKey: .mcpScreenshots) ?? false
         llmNotesEnabled = try c.decodeIfPresent(Bool.self, forKey: .llmNotesEnabled) ?? false
         llmModel = try c.decodeIfPresent(String.self, forKey: .llmModel) ?? d.llmModel
+        onDeviceNotes = try c.decodeIfPresent(Bool.self, forKey: .onDeviceNotes) ?? d.onDeviceNotes
         toolNameExceptions = try c.decodeIfPresent([String].self, forKey: .toolNameExceptions) ?? []
         askWhichJob = try c.decodeIfPresent(Bool.self, forKey: .askWhichJob) ?? d.askWhichJob
         askWithOneProject = try c.decodeIfPresent(Bool.self, forKey: .askWithOneProject) ?? false

@@ -87,7 +87,8 @@ Rules that are easy to break:
 ## Product rules
 
 - **Privacy.** No network calls except the update check (after the user agrees) and "Draft notes
-  with Claude" (off by default, shows the text first). No permission prompt unless the user presses
+  with Claude" (off by default, shows the text first). Apple Intelligence drafting (`OnDeviceDrafter`)
+  is on-device only; FoundationModels is weakly linked so the app still opens on macOS 14. No permission prompt unless the user presses
   Grant. While "Not Working", no window titles, addresses or screenshots are stored.
 - **Light on the Mac.** No polling loops. React to system notices, one-shot timers and the
   once-a-minute sample. Anything that waits on another app runs off the main thread.

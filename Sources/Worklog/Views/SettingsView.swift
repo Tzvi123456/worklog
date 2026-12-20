@@ -8,6 +8,8 @@ struct SettingsView: View {
     @State private var shotBytes: Int64 = 0
     @State private var confirmDeleteShots = false
     @State private var apiKey = ""
+    /// Re-read on every redraw (cheap), so turning on Apple Intelligence shows up when you come back.
+    private var onDevice: OnDeviceDrafter.Status { OnDeviceDrafter.status }
     @State private var copied = ""
     @State private var editing: ProjectSelection?
     @State private var tab: SettingsTab = .general
@@ -158,6 +160,24 @@ struct SettingsView: View {
     @ViewBuilder private var notes: some View {
         @Bindable var model = model
         Section {
+            Toggle("Draft notes with Apple Intelligence", isOn: $model.settings.onDeviceNotes)
+                .disabled(onDevice != .ready)
+        } header: {
+            Text("Customer notes")
+        } footer: {
+            Group {
+                if case .unavailable(let reason) = onDevice {
+                    Text("Not available on this Mac: \(reason) Suggest makes a rough draft instead.")
+                } else if model.settings.onDeviceNotes {
+                    Text("Suggest writes a draft with Apple's model, which runs on this Mac: nothing is sent anywhere. Read it before you use it; it can get details wrong.")
+                } else {
+                    Text("Off: Suggest makes a rough draft from window titles and commit messages.")
+                }
+            }
+            .font(.caption).foregroundStyle(.secondary)
+        }
+
+        Section {
             Toggle("Draft notes with Claude", isOn: $model.settings.llmNotesEnabled)
             if model.settings.llmNotesEnabled {
                 SecureField("Anthropic API key", text: $apiKey)
@@ -169,12 +189,10 @@ struct SettingsView: View {
                 get: { model.settings.toolNameExceptions.joined(separator: ", ") },
                 set: { model.settings.toolNameExceptions = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }),
                 prompt: Text("e.g. Notes, Teams"))
-        } header: {
-            Text("Customer notes")
         } footer: {
             Text(model.settings.llmNotesEnabled
                  ? "When you press Suggest, Worklog shows the exact text first, then sends only that text (the entry's project, date, window and page titles, website names, commit messages and your earlier notes for the project) to api.anthropic.com. No screenshots. The key is kept in your Keychain."
-                 : "Off: Suggest drafts notes on this Mac and nothing is sent anywhere. Turn on to draft with Claude through the Anthropic API, using your own key.")
+                 : "Off: nothing is sent anywhere. Turn on to draft with Claude through the Anthropic API instead, using your own key. Claude's drafts are usually better, and Worklog shows you exactly what will be sent first.")
                 .font(.caption).foregroundStyle(.secondary)
         }
 

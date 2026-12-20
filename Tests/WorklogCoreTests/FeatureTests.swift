@@ -100,6 +100,8 @@ struct FeatureTests {
         #expect(ToolNames.find(in: "Synced with Acmeboard.", extra: ["Acmeboard"]) == ["Acmeboard"])
         #expect(ToolNames.find(in: "Synced with Acmeboard.", extra: ["Acmeboard"], ignoring: ["acmeboard"]) == [])
         #expect(ToolNames.find(in: ToolNames.scrub("Worked on checkout in Safari and Claude.")) == [])
+        #expect(ToolNames.scrub("Worked on checkout in Safari and Claude.") == "Worked on checkout.")
+        #expect(ToolNames.scrub("Signed in with the new account.") == "Signed in with the new account.")   // nothing removed, nothing changed
     }
 
     @Test func localDraftHasNoToolNames() {
@@ -113,6 +115,26 @@ struct FeatureTests {
         #expect(TimesheetStore.load().notes.isEmpty)   // drafting saves nothing
     }
 
+    @Test func onDeviceDraftInputAndCleanup() throws {
+        TestData.reset()
+        let state = WorklogState.load()
+        let entry = SessionLoader.entries(from: TestData.at(1, 0, 0), to: TestData.at(2, 0, 0), state: state)[0]
+        let ev = NoteSuggester.evidence(for: entry, state: state, includeCommits: false)
+        let prompt = try #require(NoteSuggester.onDevicePrompt(ev))
+        #expect(prompt.contains("checkout.swift"))
+        #expect(ToolNames.find(in: prompt, extra: ev.appNames) == [])
+        #expect(NoteSuggester.onDevicePrompt(NoteEvidence()) == nil)   // nothing to write from
+
+        let settings = WorklogSettings()
+        #expect(settings.onDeviceNotes)   // on by default: it never leaves the Mac
+        #expect(NoteSuggester.cleanDraft("Note: \"Fixed the checkout page in Safari\"\n", appNames: ["Safari"], settings: settings)
+                == "Fixed the checkout page.")
+        #expect(NoteSuggester.cleanDraft("Updated the vendor list.", appNames: [], settings: settings) == "Updated the vendor list.")
+        #expect(NoteSuggester.isUsable("Worked on the checkout page.", prompt: prompt))
+        #expect(!NoteSuggester.isUsable("Worked on the spring catalogue draft.", prompt: prompt))   // echoed an example
+        #expect(!NoteSuggester.isUsable("", prompt: prompt))
+    }
+
     @Test func existingDataStillLoads() throws {
         // A file written by the previous version: no timesheet.json, no new settings keys.
         let old = #"{"edits":{"1794298727":{"deleted":true}},"manual":[],"payments":[],"splits":[]}"#
@@ -123,6 +145,7 @@ struct FeatureTests {
         #expect(entries.edits["1794298727"]?.deleted == true)
         let settings = try #require(JSONValue.object(["idleThresholdMinutes": 10]).decode(WorklogSettings.self))
         #expect(settings.mcpEnabled == false && settings.mcpScreenshots == false && settings.llmNotesEnabled == false)
+        #expect(settings.onDeviceNotes)
     }
 
     @Test func timesheetCSV() {

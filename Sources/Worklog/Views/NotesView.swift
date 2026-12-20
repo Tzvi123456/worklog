@@ -213,7 +213,7 @@ private struct NoteRow: View {
                 outgoing = nil
                 switch send {
                 case true?: Task { await askClaude(item.text) }
-                case false?: useLocalDraft()
+                case false?: Task { await draftOnThisMac() }
                 case nil: break
                 }
             }
@@ -360,12 +360,30 @@ private struct NoteRow: View {
             let ev = NoteSuggester.evidence(for: entry, state: state)
             outgoing = NoteSuggester.prompt(ev, entry: entry, project: model.project(entry.projectID))
         } else {
-            useLocalDraft()
+            Task { await draftOnThisMac() }
         }
     }
 
-    private func useLocalDraft() {
+    /// Apple's on-device model when it is turned on and available, otherwise the rough local draft.
+    /// Either way nothing leaves this Mac.
+    private func draftOnThisMac() async {
         let ev = NoteSuggester.evidence(for: entry, state: state)
+        if model.settings.onDeviceNotes, OnDeviceDrafter.status == .ready, let prompt = NoteSuggester.onDevicePrompt(ev) {
+            busy = true
+            defer { busy = false }
+            do {
+                let reply = try await OnDeviceDrafter.draft(prompt)
+                let text = NoteSuggester.cleanDraft(reply, appNames: ev.appNames, settings: model.settings)
+                if NoteSuggester.isUsable(text, prompt: prompt) {
+                    draft = text
+                    draftSource = "by Apple Intelligence on this Mac"
+                    return
+                }
+            } catch {
+                // Fall through to the rough draft, and say why it isn't the better one.
+                self.error = "\(error.localizedDescription) Showing a rough draft instead."
+            }
+        }
         let text = NoteSuggester.localDraft(ev, settings: model.settings)
         if text.isEmpty { error = "Not enough recorded detail to draft a note for this entry." } else { draft = text; draftSource = "made on this Mac" }
     }
