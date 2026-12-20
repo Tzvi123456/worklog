@@ -145,11 +145,19 @@ struct StatusHeader: View {
             .padding(.vertical, 12)
 
             if let issue = model.issue {
-                HStack(spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Circle().fill(.orange).frame(width: 6, height: 6)
-                    Text(issue.message).font(.callout)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(issue.message).font(.callout)
+                        Text(issue.help).font(.caption).foregroundStyle(.secondary)
+                    }
                     Spacer()
-                    Button("Open Settings") { model.section = .settings }.controlSize(.small)
+                    // Straight to the right list in System Settings, not to Worklog's own settings.
+                    Button("Grant Access…") {
+                        model.requestPermission(issue.kind)
+                        Permissions.open(issue.pane)
+                    }
+                    .controlSize(.small)
                 }
                 .padding(.horizontal, 24)
                 .padding(.bottom, 12)

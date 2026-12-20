@@ -159,8 +159,9 @@ Needs the Swift toolchain (Xcode, or the Command Line Tools).
 `./build.sh install` replaces the installed app only if the build succeeds and the new app starts;
 run `./build.sh test` first.
 
-`build.sh` signs with an "Apple Development" certificate if one is in the keychain (or
-`SIGN_IDENTITY=…`), otherwise ad-hoc. With ad-hoc signing macOS forgets the permission grants on
+`build.sh` signs with the "Developer ID Application" certificate if one is in the keychain, else an
+"Apple Development" one (or `SIGN_IDENTITY=…`), otherwise ad-hoc. Using the same certificate as
+releases keeps macOS's permission grants when the app updates itself. With ad-hoc signing macOS forgets the permission grants on
 every rebuild.
 
 Without a full Xcode the script builds against the macOS 26 SDK: the Command Line Tools' macOS 27

@@ -22,10 +22,24 @@ enum TrackingIssue: Equatable {
 
     var message: String {
         switch self {
-        case .accessibility: "Window titles need Accessibility access."
-        case .screenRecording: "Screenshots need Screen Recording access."
+        case .accessibility: "Window titles aren't being recorded: Worklog needs Accessibility access."
+        case .screenRecording: "Screenshots aren't being taken: Worklog needs Screen Recording access."
         }
     }
+
+    /// What to do in System Settings. After an update macOS can show Worklog as allowed while no
+    /// longer honouring it, which is why turning it off and on again is spelled out.
+    var help: String {
+        switch self {
+        case .accessibility:
+            "Press Grant Access, then turn on Worklog in the list. If it is already on, turn it off and on again."
+        case .screenRecording:
+            "Press Grant Access, then turn on Worklog in the list. If it is already on, turn it off and on again. Then quit and reopen Worklog."
+        }
+    }
+
+    var kind: Permissions.Kind { self == .accessibility ? .accessibility : .screenRecording }
+    var pane: Permissions.Pane { self == .accessibility ? .accessibility : .screenRecording }
 }
 
 @MainActor @Observable

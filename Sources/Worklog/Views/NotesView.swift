@@ -64,7 +64,9 @@ struct NotesView: View {
     private var days: [String] {
         var out: [String] = []
         for e in shown where !out.contains(e.day) { out.append(e.day) }
-        return out
+        // Newest day first: the recent days are the ones that still need notes.
+        // Days are "YYYY-MM-DD", so sorting the text sorts by date.
+        return out.sorted(by: >)
     }
 
     private func dayTitle(_ day: String) -> String {

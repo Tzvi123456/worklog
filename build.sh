@@ -12,8 +12,8 @@
 # The version, the app's identifier and the update feed are read from Sources/WorklogCore/Version.swift.
 #
 # Optional environment variables:
-#   SIGN_IDENTITY    certificate to sign with. Default: "Developer ID Application" for `release`,
-#                    otherwise "Apple Development" if you have one, otherwise ad-hoc.
+#   SIGN_IDENTITY    certificate to sign with. Default: "Developer ID Application" (required for
+#                    `release`), otherwise "Apple Development" if you have one, otherwise ad-hoc.
 #   NOTARY_PROFILE   keychain profile holding your notarization sign-in. Default: worklog-notary
 #   APPEARANCE_SDK   see below.
 set -euo pipefail
@@ -103,7 +103,10 @@ if [ "$MODE" = "release" ]; then
     [ -n "$IDENTITY" ] || { echo "No \"Developer ID Application\" certificate in the keychain. See \"Releasing\" in README.md."; exit 1; }
     TIMESTAMP="--timestamp"          # Apple's notary service requires a secure timestamp
 else
-    IDENTITY="${SIGN_IDENTITY:-$(find_identity "Apple Development")}"
+    # Prefer the certificate releases are signed with: macOS ties permission grants to the signer,
+    # so a local install and a self-update then keep the same Accessibility and Screen Recording grants.
+    IDENTITY="${SIGN_IDENTITY:-$(find_identity "Developer ID Application")}"
+    [ -n "$IDENTITY" ] || IDENTITY="$(find_identity "Apple Development")"
     TIMESTAMP="--timestamp=none"
     if [ -z "$IDENTITY" ]; then
         IDENTITY="-"
