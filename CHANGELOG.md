@@ -1,5 +1,9 @@
 # Changes
 
+## 2.2.1
+
+- A new app icon.
+
 ## 2.2.0
 
 - **Updates.** Worklog can update itself: "Check for Updates…" in Settings → General and in the
