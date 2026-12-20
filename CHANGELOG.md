@@ -1,5 +1,12 @@
 # Changes
 
+## 2.2.3
+
+- **A new app icon**, layered in the Liquid Glass style on macOS 26 and later.
+- If macOS shows Worklog as allowed in Privacy & Security but the banner at the top still asks
+  for access, the banner now explains the fix: remove Worklog from the list with the minus (−)
+  button and press Grant Access again.
+
 ## 2.2.2
 
 - **Better note suggestions.** On a Mac with Apple Intelligence, Suggest now writes the draft with
