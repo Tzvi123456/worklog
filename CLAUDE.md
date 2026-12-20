@@ -33,8 +33,9 @@ new agent helper (`Worklog.app/Contents/Helpers/WorklogMCP --version` shows what
 The two `*.command` files are one-time setup helpers that other people building Worklog need
 (connecting Claude, setting up update signing); the owner no longer runs scripts by hand.
 
-The app icon's source is `Resources/AppIcon.appiconset` (PNGs at every size). After changing it,
-run `./build.sh icon` to remake `Resources/AppIcon.icns`, which is what the app bundle uses.
+The app icon's source is `Resources/AppIcon.icon`, a layered Liquid Glass icon made in Icon Composer.
+After changing it, run `./build.sh icon` (needs Xcode's actool) to remake `Resources/Assets.car`
+(macOS 26+) and `Resources/AppIcon.icns` (macOS 14–15); both are committed so builds don't need Xcode.
 
 ## Releasing
 
@@ -105,6 +106,5 @@ Rules that are easy to break:
   Notes and Settings, 2.2 added self-update. All of it was written without a compiler at hand and
   verified only by the unit tests and the owner's use, so look at the interface with fresh eyes.
 - Updating from one release to the next has not been exercised yet: it needs a second release.
-- Ideas raised but not done: a layered Liquid Glass icon made in Icon Composer (needs Xcode's
-  `actool`), a configurable short-entry minimum (today fixed at 15 minutes), building releases on
+- Ideas raised but not done: a configurable short-entry minimum (today fixed at 15 minutes), building releases on
   GitHub instead of this Mac.

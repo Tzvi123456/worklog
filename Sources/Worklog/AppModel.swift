@@ -28,13 +28,13 @@ enum TrackingIssue: Equatable {
     }
 
     /// What to do in System Settings. After an update macOS can show Worklog as allowed while no
-    /// longer honouring it, which is why turning it off and on again is spelled out.
+    /// longer honouring it (the entry belongs to an earlier signature); only removing the entry helps.
     var help: String {
         switch self {
         case .accessibility:
-            "Press Grant Access, then turn on Worklog in the list. If it is already on, turn it off and on again."
+            "Press Grant Access, then turn on Worklog in the list. If it is already on, select it, press the minus (−) button below the list, and press Grant Access again."
         case .screenRecording:
-            "Press Grant Access, then turn on Worklog in the list. If it is already on, turn it off and on again. Then quit and reopen Worklog."
+            "Press Grant Access, then turn on Worklog in the list. If it is already on, select it, press the minus (−) button below the list, and press Grant Access again. Then quit and reopen Worklog."
         }
     }
 

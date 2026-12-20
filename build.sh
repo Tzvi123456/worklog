@@ -4,7 +4,7 @@
 #   ./build.sh            build into dist/Worklog.app
 #   ./build.sh install    build, then copy to /Applications/Worklog.app
 #   ./build.sh test       run the unit tests
-#   ./build.sh icon       remake Resources/AppIcon.icns from the PNGs in Resources/AppIcon.appiconset
+#   ./build.sh icon       remake the app icon from Resources/AppIcon.icon (needs Xcode)
 #   ./build.sh dmg        build, then make dist/Worklog-<version>.dmg (drag-to-Applications installer)
 #   ./build.sh release    make a dmg that other people can install: signed with your Developer ID
 #                         and notarized by Apple (see "Releasing" in README.md for the one-time setup)
@@ -33,17 +33,18 @@ if [ "$MODE" = "test" ]; then
 fi
 
 if [ "$MODE" = "icon" ]; then
-    SET="$(mktemp -d)/AppIcon.iconset"
-    mkdir -p "$SET"
-    for size in 16 32 128 256 512; do
-        for name in "icon_${size}x${size}.png" "icon_${size}x${size}@2x.png"; do
-            [ -f "Resources/AppIcon.appiconset/$name" ] || { echo "Missing Resources/AppIcon.appiconset/$name"; exit 1; }
-            cp "Resources/AppIcon.appiconset/$name" "$SET/"
-        done
-    done
-    iconutil -c icns "$SET" -o Resources/AppIcon.icns
-    rm -rf "$(dirname "$SET")"
-    echo "Made Resources/AppIcon.icns"
+    # Resources/AppIcon.icon is an Icon Composer file (layered, Liquid Glass). Xcode's actool turns it
+    # into Assets.car (the icon macOS 26 and later draw) and AppIcon.icns (for macOS 14 and 15).
+    # Both results are kept in the repository, so a normal build does not need Xcode.
+    xcrun --find actool >/dev/null 2>&1 || { echo "Making the icon needs Xcode (actool)."; exit 1; }
+    OUT="$(mktemp -d)"
+    xcrun actool Resources/AppIcon.icon --compile "$OUT" --platform macosx --target-device mac \
+        --minimum-deployment-target 14.0 --app-icon AppIcon --output-partial-info-plist "$OUT/partial.plist" \
+        --errors --warnings --output-format human-readable-text
+    [ -f "$OUT/Assets.car" ] && [ -f "$OUT/AppIcon.icns" ] || { echo "actool made no icon."; exit 1; }
+    cp "$OUT/Assets.car" "$OUT/AppIcon.icns" Resources/
+    rm -rf "$OUT"
+    echo "Made Resources/Assets.car and Resources/AppIcon.icns"
     exit 0
 fi
 
@@ -72,7 +73,9 @@ cp "$BIN/Worklog" "$APP/Contents/MacOS/"
 ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 # The agent helper: a plain command-line tool that AI agents start themselves (stdio, no network).
 cp "$BIN/WorklogMCP" "$APP/Contents/Helpers/"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/"   # made from Resources/AppIcon.appiconset by ./build.sh icon
+# The icon, made from Resources/AppIcon.icon by ./build.sh icon: Assets.car for macOS 26 and later,
+# AppIcon.icns for earlier versions.
+cp Resources/AppIcon.icns Resources/Assets.car "$APP/Contents/Resources/"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # The updater compares CFBundleVersion, so it is the version itself: raise it for every release.
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID" \

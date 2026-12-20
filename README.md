@@ -233,8 +233,8 @@ Sources/WorklogCore      Sample/Settings/Entries, LogReader/LogWriter, SessionBu
 Sources/Worklog          the app: Recorder (one sample a minute), Screenshot, Permissions, ReturnWatcher (notices you are back), Updates,
                          AppModel, LogStore (off-main parsing + per-day cache), views, Report/Export
 Sources/WorklogMCP       main.swift: MCP stdio server, a thin adapter over AgentAPI (official MCP Swift SDK)
-Resources                Info.plist, the entitlements, AppIcon.appiconset (the icon's source images) and
-                         AppIcon.icns, made from it (`./build.sh icon`)
+Resources                Info.plist, the entitlements, AppIcon.icon (the layered icon, an Icon Composer file)
+                         and Assets.car + AppIcon.icns made from it (`./build.sh icon`, needs Xcode)
 Tests/WorklogCoreTests   session rules, overlays, log format, notes, export schema and links, agent tools, the break rule
 ```
 
