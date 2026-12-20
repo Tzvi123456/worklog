@@ -58,4 +58,4 @@ grep -n "updatesRepo\|updatesKey" "$INFO" | sed 's/^/     /'
 echo
 echo "To back up the private key (do this once, and keep the file somewhere safe and private):"
 echo "   \"$KEYS\" -x ~/Desktop/worklog-update-key.txt"
-finish 0 "DONE. Next: double-click \"Update Worklog.command\", then \"Release Worklog.command\" when you are ready to publish."
+finish 0 "DONE. Next: install with ./build.sh install, and publish with ./build.sh release (see \"Releasing\" in README.md)."

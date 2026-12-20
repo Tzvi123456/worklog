@@ -4,6 +4,7 @@
 #   ./build.sh            build into dist/Worklog.app
 #   ./build.sh install    build, then copy to /Applications/Worklog.app
 #   ./build.sh test       run the unit tests
+#   ./build.sh icon       remake Resources/AppIcon.icns from the PNGs in Resources/AppIcon.appiconset
 #   ./build.sh dmg        build, then make dist/Worklog-<version>.dmg (drag-to-Applications installer)
 #   ./build.sh release    make a dmg that other people can install: signed with your Developer ID
 #                         and notarized by Apple (see "Releasing" in README.md for the one-time setup)
@@ -31,6 +32,21 @@ if [ "$MODE" = "test" ]; then
     exec swift test
 fi
 
+if [ "$MODE" = "icon" ]; then
+    SET="$(mktemp -d)/AppIcon.iconset"
+    mkdir -p "$SET"
+    for size in 16 32 128 256 512; do
+        for name in "icon_${size}x${size}.png" "icon_${size}x${size}@2x.png"; do
+            [ -f "Resources/AppIcon.appiconset/$name" ] || { echo "Missing Resources/AppIcon.appiconset/$name"; exit 1; }
+            cp "Resources/AppIcon.appiconset/$name" "$SET/"
+        done
+    done
+    iconutil -c icns "$SET" -o Resources/AppIcon.icns
+    rm -rf "$(dirname "$SET")"
+    echo "Made Resources/AppIcon.icns"
+    exit 0
+fi
+
 read_info() { sed -n "s/.*static let $1 = \"\(.*\)\".*/\1/p" Sources/WorklogCore/Version.swift | head -1; }
 VERSION="$(read_info version)"
 BUNDLE_ID="$(read_info bundleID)"
@@ -56,7 +72,7 @@ cp "$BIN/Worklog" "$APP/Contents/MacOS/"
 ditto "$BIN/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 # The agent helper: a plain command-line tool that AI agents start themselves (stdio, no network).
 cp "$BIN/WorklogMCP" "$APP/Contents/Helpers/"
-cp Resources/AppIcon.icns "$APP/Contents/Resources/"   # redraw with: python3 tools/make-icon.py
+cp Resources/AppIcon.icns "$APP/Contents/Resources/"   # made from Resources/AppIcon.appiconset by ./build.sh icon
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # The updater compares CFBundleVersion, so it is the version itself: raise it for every release.
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID" \

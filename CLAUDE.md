@@ -30,7 +30,11 @@ CHANGELOG.md its history, docs/MCP.md the agent tools. Read those before changin
 After `./build.sh install`, the Claude desktop app must be quit and reopened before it picks up the
 new agent helper (`Worklog.app/Contents/Helpers/WorklogMCP --version` shows what is installed).
 
-The `*.command` files are double-click wrappers for the owner and do the same things with prompts.
+The two `*.command` files are one-time setup helpers that other people building Worklog need
+(connecting Claude, setting up update signing); the owner no longer runs scripts by hand.
+
+The app icon's source is `Resources/AppIcon.appiconset` (PNGs at every size). After changing it,
+run `./build.sh icon` to remake `Resources/AppIcon.icns`, which is what the app bundle uses.
 
 ## Releasing
 

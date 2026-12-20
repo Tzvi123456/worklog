@@ -156,10 +156,8 @@ Needs the Swift toolchain (Xcode, or the Command Line Tools).
 ./uninstall.sh        # remove the app, its login item, permissions, preferences and data (to the Trash)
 ```
 
-Double-click helpers do the same from Finder: `Update Worklog.command` (build, test, keep a copy
-of the installed app, install; it installs only if the build and the tests pass and the new app
-starts), `Publish to GitHub.command` (build, test, show what will be committed, commit, push) and
-the two release helpers described under "Releasing".
+`./build.sh install` replaces the installed app only if the build succeeds and the new app starts;
+run `./build.sh test` first.
 
 `build.sh` signs with an "Apple Development" certificate if one is in the keychain (or
 `SIGN_IDENTITY=…`), otherwise ad-hoc. With ad-hoc signing macOS forgets the permission grants on
@@ -206,9 +204,11 @@ For each release:
 
 1. Raise the version in `Sources/WorklogCore/Version.swift` and describe the release under a
    `## <version>` heading in `CHANGELOG.md` (that text becomes the release notes).
-2. Double-click `Release Worklog.command`. It runs the tests, builds, signs, has Apple notarize the
-   app and the dmg, signs the dmg for the updater, writes `appcast.xml`, shows both files and asks
-   before publishing them as release `v<version>`.
+2. Run `./build.sh test`, then `./build.sh release`. It builds, signs, has Apple notarize the app
+   and the dmg, signs the dmg for the updater and writes both files to `dist/release/`.
+3. Publish both files as release `v<version>` (the tag must be exactly that, because the download
+   address in `appcast.xml` uses it):
+   `gh release create "v<version>" dist/release/Worklog-<version>.dmg dist/release/appcast.xml`
 
 Installed copies then offer the new version. The updater compares version numbers, so a release
 must always have a higher version than the one before.
@@ -226,8 +226,8 @@ Sources/WorklogCore      Sample/Settings/Entries, LogReader/LogWriter, SessionBu
 Sources/Worklog          the app: Recorder (one sample a minute), Screenshot, Permissions, ReturnWatcher (notices you are back), Updates,
                          AppModel, LogStore (off-main parsing + per-day cache), views, Report/Export
 Sources/WorklogMCP       main.swift: MCP stdio server, a thin adapter over AgentAPI (official MCP Swift SDK)
-Resources                Info.plist, the entitlements and AppIcon.icns
-tools/make-icon.py       redraws the app icon (`python3 tools/make-icon.py`; needs cairocffi, pillow, numpy)
+Resources                Info.plist, the entitlements, AppIcon.appiconset (the icon's source images) and
+                         AppIcon.icns, made from it (`./build.sh icon`)
 Tests/WorklogCoreTests   session rules, overlays, log format, notes, export schema and links, agent tools, the break rule
 ```
 

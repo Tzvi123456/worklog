@@ -14,5 +14,3 @@ update-log.txt
 /Worklog *.csv
 /Worklog *.pdf
 
-# One-time helper for the owner; not part of the project
-/Clean History.command
