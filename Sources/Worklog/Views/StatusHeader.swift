@@ -69,11 +69,16 @@ struct PauseControl: View {
     var body: some View {
         Group {
             if model.isPaused {
-                Button { model.resume() } label: {
+                let resume = Button { model.resume() } label: {
                     Label("Resume", systemImage: "play.fill").labelStyle(IconTitleLabelStyle()).padding(.horizontal, 4)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.orange)
+                if large {
+                    resume.buttonStyle(.borderedProminent).tint(.orange)
+                } else {
+                    // The menu bar panel draws the system's prominent style see-through, so in dark
+                    // mode the orange washed out to pale yellow behind white text. Paint it solid.
+                    resume.buttonStyle(SolidButtonStyle(color: .orange))
+                }
             } else {
                 Menu {
                     Button("Pause for 30 minutes") { model.pause(minutes: 30) }

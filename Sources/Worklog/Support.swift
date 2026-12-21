@@ -384,3 +384,22 @@ struct MinuteRefresh: ViewModifier {
             }
     }
 }
+
+/// A filled button that looks the same on any background. The system's prominent style is drawn
+/// see-through in the menu bar panel, which washes its colour out in dark mode.
+struct SolidButtonStyle: ButtonStyle {
+    var color: Color
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(color.opacity(configuration.isPressed ? 0.75 : 1)))
+            .compositingGroup()
+            .opacity(isEnabled ? 1 : 0.5)
+            .contentShape(Capsule())
+    }
+}
