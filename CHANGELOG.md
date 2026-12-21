@@ -1,5 +1,9 @@
 # Changes
 
+## 2.2.4
+
+- The Resume button in the menu bar no longer looks washed out in dark mode.
+
 ## 2.2.3
 
 - **A new app icon**, layered in the Liquid Glass style on macOS 26 and later.
