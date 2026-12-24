@@ -1,5 +1,11 @@
 # Changes
 
+## 2.2.5
+
+- **Quitting asks first.** Worklog records only while it is open, and macOS reopens it only when
+  you log in, not when the Mac wakes. So ⌘Q and the menu bar's Quit button now ask before
+  quitting, and offer to pause instead. Logging out, restarting and updates are not affected.
+
 ## 2.2.4
 
 - The Resume button in the menu bar no longer looks washed out in dark mode.
