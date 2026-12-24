@@ -156,7 +156,7 @@ and opens no network port. See [docs/MCP.md](docs/MCP.md).
 Needs the Swift toolchain (Xcode, or the Command Line Tools).
 
 ```bash
-./build.sh            # builds and signs dist/Worklog.app
+./build.sh            # builds and signs dist/build.noindex/Worklog.app
 ./build.sh install    # …and copies it to /Applications/Worklog.app
 ./build.sh test       # unit tests
 ./build.sh dmg        # dist/Worklog-<version>.dmg, a drag-to-Applications installer

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds Worklog.app (the app, with the agent helper inside it) and signs it.
 #
-#   ./build.sh            build into dist/Worklog.app
+#   ./build.sh            build into dist/build.noindex/Worklog.app
 #   ./build.sh install    build, then copy to /Applications/Worklog.app
 #   ./build.sh test       run the unit tests
 #   ./build.sh icon       remake the app icon from Resources/AppIcon.icon (needs Xcode)
@@ -65,7 +65,9 @@ BIN="$(swift build -c release --show-bin-path)"
 [ -x "$BIN/Worklog" ] && [ -x "$BIN/WorklogMCP" ] || { echo "Build failed: the binaries are missing."; exit 1; }
 [ -d "$BIN/Sparkle.framework" ] || { echo "Build failed: Sparkle.framework is missing from $BIN."; exit 1; }
 
-APP="dist/Worklog.app"
+# Built inside a ".noindex" folder so Spotlight and Launchpad don't list a second Worklog next to the
+# one in Applications.
+APP="dist/build.noindex/Worklog.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN/Worklog" "$APP/Contents/MacOS/"
@@ -171,7 +173,7 @@ if [ "$MODE" = "release" ]; then
 fi
 if [ "$MODE" = "dmg" ] || [ "$MODE" = "release" ]; then
     DMG="dist/Worklog-$VERSION.dmg"
-    STAGE="dist/dmg"
+    STAGE="dist/dmg.noindex"
     rm -rf "$STAGE" "$DMG"
     mkdir -p "$STAGE"
     cp -R "$APP" "$STAGE/"

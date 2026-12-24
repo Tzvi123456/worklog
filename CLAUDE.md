@@ -22,7 +22,7 @@ CHANGELOG.md its history, docs/MCP.md the agent tools. Read those before changin
 
 ```bash
 ./build.sh test       # unit tests (Swift Testing); run before every install and release
-./build.sh            # build and sign dist/Worklog.app
+./build.sh            # build and sign dist/build.noindex/Worklog.app (hidden from Spotlight)
 ./build.sh install    # build, verify it starts, replace /Applications/Worklog.app, reopen it
 ./build.sh release    # Developer ID signed + notarized dmg and appcast.xml in dist/release/
 ```
