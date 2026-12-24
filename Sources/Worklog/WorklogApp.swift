@@ -55,6 +55,13 @@ struct WorklogApp: App {
         .defaultSize(width: 1080, height: 720)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            // ⌘Q asks first: quitting stops recording, and a quit by mistake used to go unnoticed.
+            // Logging out, restarting, updates and installs still quit straight away (they don't
+            // come through this command).
+            CommandGroup(replacing: .appTermination) {
+                Button("Quit Worklog") { QuitConfirmation.ask(model) }
+                    .keyboardShortcut("q")
+            }
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") { Updates.check() }
                     .disabled(!Updates.available)
@@ -169,6 +176,31 @@ struct RootView: View {
         .modifier(MinuteRefresh())
         .sheet(isPresented: $model.showOnboarding) {
             OnboardingView().environment(model)
+        }
+    }
+}
+
+/// Quitting stops recording until Worklog is opened again (macOS reopens it only at login), so the
+/// user's own Quit asks first and offers to pause instead.
+@MainActor
+enum QuitConfirmation {
+    static func ask(_ model: AppModel) {
+        let alert = NSAlert()
+        alert.messageText = "Quit Worklog?"
+        alert.informativeText = LoginItem.isOn
+            ? "Worklog records only while it is open. After you quit, no time is recorded until you open it again or log in to this Mac again.\n\nTo stop recording for a while, pause instead."
+            : "Worklog records only while it is open. After you quit, no time is recorded until you open it again.\n\nTo stop recording for a while, pause instead."
+        alert.addButton(withTitle: "Keep Open")
+        alert.addButton(withTitle: model.isPaused ? "Quit" : "Pause Instead")
+        if !model.isPaused { alert.addButton(withTitle: "Quit") }
+        NSApp.activate(ignoringOtherApps: true)
+        switch alert.runModal() {
+        case .alertSecondButtonReturn:
+            if model.isPaused { NSApp.terminate(nil) } else { model.pause(minutes: nil) }
+        case .alertThirdButtonReturn:
+            NSApp.terminate(nil)
+        default:
+            break
         }
     }
 }

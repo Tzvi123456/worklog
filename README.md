@@ -19,6 +19,8 @@ for two things only, and neither sends anything about you or your work:
 
 Worklog records while it is open. Closing its window leaves it running in the menu bar (the clock
 icon); quitting it stops recording until you open it again, which is why it offers to open at login.
+macOS opens login items only when you log in, not when the Mac wakes from sleep, so Quit (⌘Q or the
+menu bar's Quit button) asks first and offers to pause instead.
 
 ### Permissions (all optional)
 

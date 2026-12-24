@@ -43,7 +43,7 @@ struct MenuBarView: View {
                     NSApp.activate(ignoringOtherApps: true)
                 }
                 Spacer()
-                Button("Quit Worklog") { NSApp.terminate(nil) }
+                Button("Quit Worklog") { QuitConfirmation.ask(model) }
                     .help("Stops recording until you open Worklog again")
             }
             .controlSize(.small)
