@@ -29,16 +29,23 @@ let server = Server(
         America/New_York) to group days in another zone, and it must then be passed on every call. \
         list_changes and get_entry show whether a note was last written by hand (source app) or by an agent. \
         With two or more projects, time recorded before the user said which project it is for is held as \
-        "no project yet": it is in no entry or total (see list_unassigned), and only the user gives it a project.
+        "no project yet": it is in no entry or total (see list_unassigned), and only the user gives it a project. \
+        set_invoiced, record_payment, update_settings and the project tools do what the Reports and Settings \
+        screens do; preview with dry_run and confirm with the user before changing many entries, rates or \
+        settings. An agent cannot widen its own access or what Worklog records: those switches stay with the user.
         """,
     capabilities: .init(tools: .init(listChanged: false))
 )
 
 await server.withMethodHandler(ListTools.self) { _ in
     ListTools.Result(tools: AgentAPI.tools.map { tool in
-        Tool(name: tool.name, description: tool.description,
+        // Hints for the client (MCP tool annotations). destructiveHint is true for a write that can
+        // change or hide what is there: every such change can still be reverted with undo.
+        Tool(name: tool.name, title: tool.title, description: tool.description,
              inputSchema: convert(tool.schema, to: Value.self) ?? .object([:]),
-             annotations: .init(readOnlyHint: !tool.write, destructiveHint: false, openWorldHint: false))
+             annotations: .init(title: tool.title, readOnlyHint: !tool.write,
+                                destructiveHint: tool.write ? !tool.additive : nil,
+                                idempotentHint: tool.write ? tool.idempotent : nil, openWorldHint: false))
     })
 }
 

@@ -147,8 +147,8 @@ way; agents can ask for a fixed zone instead (`time_zone`, see [docs/MCP.md](doc
 
 ## AI agents
 
-Worklog includes a local MCP server, so an agent such as Claude can read your entries and write
-notes. It is off until you turn it on (Settings → Notes), runs only when the agent starts it,
+Worklog includes a local MCP server, so an agent such as Claude can read your entries, write
+notes, mark work invoiced, record payments and change settings (never its own access). It is off until you turn it on (Settings → Notes), runs only when the agent starts it,
 and opens no network port. See [docs/MCP.md](docs/MCP.md).
 
 ## Building from source

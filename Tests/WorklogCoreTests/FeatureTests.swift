@@ -656,4 +656,94 @@ struct FeatureTests {
         settings.projects[1].archived = true
         #expect(step(longAgo, idle: 2) == .nothing)             // one project: nothing to ask
     }
+
+    @Test func agentInvoicingAndPayments() {
+        TestData.reset()
+        let range: JSONValue = ["from": "2026-12-01", "to": "2026-12-02"]
+        func merged(_ extra: [String: JSONValue]) -> JSONValue { .object(range.objectValue!.merging(extra) { _, b in b }) }
+
+        let dry = TestData.call("set_invoiced", merged(["invoiced": true, "dry_run": true]))
+        #expect(dry.json["saved"]?.boolValue == false && dry.json["entries"]?.arrayValue?.count == 2, "\(dry.reply.text)")
+        #expect(SessionLoader.entries(from: TestData.at(1, 0, 0), to: TestData.at(3, 0, 0), state: .load()).allSatisfy { $0.invoiced == .no })
+
+        let marked = TestData.call("set_invoiced", merged(["invoiced": true]))
+        #expect(marked.json["saved"]?.boolValue == true)
+        #expect(SessionLoader.entries(from: TestData.at(1, 0, 0), to: TestData.at(3, 0, 0), state: .load()).allSatisfy { $0.invoiced == .yes })
+        #expect(TestData.call("set_invoiced", merged(["invoiced": true])).json["saved"]?.boolValue == false)   // already done
+
+        // Taking invoiced work back needs the same override as any other change to it.
+        let blocked = TestData.call("set_invoiced", ["entry_ids": ["2026-12-01_default_b"], "invoiced": false])
+        #expect(blocked.reply.isError && blocked.reply.text.contains("override_invoiced"))
+        let unmarked = TestData.call("set_invoiced", ["entry_ids": ["2026-12-01_default_b"], "invoiced": false, "override_invoiced": true])
+        #expect(unmarked.json["saved"]?.boolValue == true)
+        #expect(TestData.call("undo").json["saved"]?.boolValue == true)
+        #expect(SessionLoader.entries(from: TestData.at(1, 0, 0), to: TestData.at(2, 0, 0), state: .load()).first?.invoiced == .yes)
+
+        // Non-billable time is never marked invoiced.
+        _ = TestData.call("undo")
+        _ = TestData.call("update_entry", ["entry_id": "2026-12-02_default_b", "billable": false])
+        let skipped = TestData.call("set_invoiced", merged(["invoiced": true]))
+        #expect(skipped.json["skipped_not_billable"]?.arrayValue?.first?.stringValue == "2026-12-02_default_n")
+
+        #expect(TestData.call("record_payment", ["amount": 0]).reply.isError)
+        #expect(TestData.call("record_payment", ["amount": 250, "client": "Nobody"]).reply.isError)
+        let paid = TestData.call("record_payment", ["amount": 1250.5, "date": "2026-12-02", "client": "Acme", "note": "Invoice 12"])
+        #expect(paid.json["saved"]?.boolValue == true && paid.json["payment"]?["project_id"]?.stringValue == "default")
+        #expect(Entries.load().payments.first?.amount == 1250.5)
+        let list = TestData.call("list_payments", ["from": "2026-12-01", "to": "2026-12-31"]).json
+        #expect(list["count"]?.intValue == 1 && list["total"]?.numberValue == 1250.5)
+        #expect(list["payments"]?.arrayValue?.first?["date"]?.stringValue == "2026-12-02")
+        #expect(TestData.call("list_payments", ["client": "Other"]).json["count"]?.intValue == 0)
+        #expect(TestData.call("undo").json["reverted_tool"]?.stringValue == "record_payment")
+        #expect(Entries.load().payments.isEmpty)
+    }
+
+    @Test func agentSettingsAndProjects() {
+        TestData.reset()
+        let settings = TestData.call("get_settings").json
+        #expect(settings["agent_access"]?["agent_can_change"]?.stringValue == "no")
+        #expect(settings["default_rate"]?["agent_can_change"]?.stringValue == "yes")
+
+        let changed = TestData.call("update_settings", ["default_rate": 95, "rounding_minutes": 6, "currency": "usd",
+                                                         "ask_after_minutes": 45, "add_excluded_apps": ["com.example.vault"]])
+        #expect(changed.json["saved"]?.boolValue == true, "\(changed.reply.text)")
+        var s = WorklogSettings.load()
+        #expect(s.defaultRate == 95 && s.roundingMinutes == 6 && s.currency == "USD" && s.askAfterMinutes == 45)
+        #expect(s.excludedApps.contains("com.example.vault"))
+
+        // The agent can't widen its own access, send data off the Mac, or make Worklog record more.
+        for args: JSONValue in [["agent_read_only": false], ["agent_screenshot_access": true], ["agent_access": true],
+                                ["draft_notes_with_claude": true], ["screenshots_enabled": true], ["capture_browser_tabs": true],
+                                ["screenshot_retention_days": 1], ["excluded_apps": []], ["rounding_minutes": 10],
+                                ["paused": true], ["made_up": 1], ["default_project_id": "nope"]] {
+            #expect(TestData.call("update_settings", args).reply.isError, "\(args.text())")
+        }
+        // A refused call changes nothing, even the settings given alongside the refused one.
+        #expect(TestData.call("update_settings", ["user_name": "X", "agent_access": true]).reply.isError)
+        #expect(WorklogSettings.load() == s)
+        #expect(TestData.call("update_settings", ["capture_window_titles": false]).json["saved"]?.boolValue == true)
+        s = WorklogSettings.load()
+        #expect(!s.captureWindowTitles && s.mcpEnabled && !s.mcpReadOnly)
+
+        let created = TestData.call("create_project", ["name": "Shop", "client": "Acme", "rate": 120, "keywords": ["shop", " "]])
+        #expect(created.json["saved"]?.boolValue == true)
+        let newID = created.json["project"]?["project_id"]?.stringValue ?? ""
+        #expect(WorklogSettings.load().project(newID)?.keywords == ["shop"])
+        #expect(TestData.call("create_project", ["name": "shop", "client": "Acme"]).reply.isError)   // already there
+        #expect(TestData.call("create_project", ["name": "Bad", "color": "blue"]).reply.isError)
+
+        let updated = TestData.call("update_project", ["project_id": .string(newID), "rate": -1, "archived": true])
+        #expect(updated.json["saved"]?.boolValue == true)
+        let p = WorklogSettings.load().project(newID)
+        #expect(p?.rate == nil && p?.archived == true)
+        _ = TestData.call("update_project", ["project_id": "p2", "archived": true])
+        #expect(TestData.call("update_project", ["project_id": "default", "archived": true]).reply.isError)   // the last one
+        #expect(TestData.call("update_project", ["project_id": "missing", "name": "X"]).reply.isError)
+
+        // MCP hints: reads are read-only; only purely additive writes are non-destructive.
+        let tools = Dictionary(uniqueKeysWithValues: AgentAPI.tools.map { ($0.name, $0) })
+        #expect(tools["record_payment"]?.additive == true && tools["set_invoiced"]?.additive == false)
+        #expect(tools["set_invoiced"]?.idempotent == true && tools["undo"]?.idempotent == false)
+        #expect(Set(AgentAPI.tools.map(\.name)).count == AgentAPI.tools.count)
+    }
 }

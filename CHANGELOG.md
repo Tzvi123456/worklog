@@ -1,5 +1,17 @@
 # Changes
 
+## 2.3.0
+
+- **Reports fit the window.** With custom dates there wasn't room for all the controls, so the page
+  was cut off on both sides. When the window is narrow, the controls now move onto two rows.
+- **Agents can do your bookkeeping.** A connected AI agent can now mark work as invoiced or not
+  invoiced, record payments you received, read and change settings, and add, rename, re-rate and
+  archive projects. These are the same things you can do in Reports and Settings, with the same
+  safeguards as other agent changes: each can be previewed first, is logged, and can be undone.
+- **What only you can change.** An agent can't turn on its own access, writing or screenshots,
+  turn on drafting notes with Claude, or make Worklog record more (window titles, browser pages,
+  screenshots, fewer excluded apps, or deleting screenshots sooner). It can only turn those down.
+
 ## 2.2.5
 
 - **Quitting asks first.** Worklog records only while it is open, and macOS reopens it only when

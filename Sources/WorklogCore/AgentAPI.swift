@@ -9,6 +9,15 @@ public enum AgentAPI {
         public var description: String
         public var schema: JSONValue
         public var write: Bool
+        /// Only adds things (never changes or hides what is there). MCP's destructiveHint is its opposite.
+        public var additive = false
+        /// Calling it twice with the same arguments has the same effect as calling it once.
+        public var idempotent = false
+        /// A short human-readable name for the tool, shown by MCP clients.
+        public var title: String {
+            let words = name.replacingOccurrences(of: "_", with: " ")
+            return words.prefix(1).uppercased() + words.dropFirst()
+        }
     }
 
     public struct Reply: Sendable {
@@ -22,31 +31,44 @@ public enum AgentAPI {
 
     // MARK: Tool list
 
-    private static func schema(_ props: [String: JSONValue], required: [String] = []) -> JSONValue {
+    static func schema(_ props: [String: JSONValue], required: [String] = []) -> JSONValue {
         .object(["type": "object", "properties": .object(props), "required": .array(required.map { .string($0) })])
     }
-    private static func str(_ d: String) -> JSONValue { ["type": "string", "description": .string(d)] }
-    private static func bool(_ d: String) -> JSONValue { ["type": "boolean", "description": .string(d)] }
-    private static func int(_ d: String) -> JSONValue { ["type": "integer", "description": .string(d)] }
-    private static func strings(_ d: String) -> JSONValue { ["type": "array", "items": ["type": "string"], "description": .string(d)] }
+    static func str(_ d: String) -> JSONValue { ["type": "string", "description": .string(d)] }
+    static func bool(_ d: String) -> JSONValue { ["type": "boolean", "description": .string(d)] }
+    static func int(_ d: String) -> JSONValue { ["type": "integer", "description": .string(d)] }
+    static func strings(_ d: String) -> JSONValue { ["type": "array", "items": ["type": "string"], "description": .string(d)] }
 
-    private static let rangeProps: [String: JSONValue] = [
+    static let rangeProps: [String: JSONValue] = [
         "from": str("First local day, YYYY-MM-DD. Default: today."),
         "to": str("Last local day (inclusive), YYYY-MM-DD. Default: same as from."),
     ]
-    private static let writeProps: [String: JSONValue] = [
+    static let writeProps: [String: JSONValue] = [
         "dry_run": bool("If true, nothing is saved; the reply shows the before/after diff."),
         "override_invoiced": bool("Entries marked invoiced are read-only unless this is true."),
     ]
-    private static func w(_ props: [String: JSONValue]) -> [String: JSONValue] { props.merging(writeProps) { a, _ in a } }
-    private static let entryID = str("Timesheet entry id, e.g. 2026-12-04_default_b (from list_entries).")
+    static func w(_ props: [String: JSONValue]) -> [String: JSONValue] { props.merging(writeProps) { a, _ in a } }
+    static let entryID = str("Timesheet entry id, e.g. 2026-12-04_default_b (from list_entries).")
     private static let zoneProps: [String: JSONValue] = [
         "time_zone": str("IANA time zone that decides where each day starts and ends, e.g. America/New_York. Default: this Mac's current time zone, which is what the Worklog app shows. Pass the same zone on every call in a task: the same work falls on different days, and so in different entries, in different zones."),
     ]
     /// Adds the time_zone option to a tool that reads by day.
     private static func z(_ props: [String: JSONValue]) -> [String: JSONValue] { props.merging(zoneProps) { a, _ in a } }
 
-    public static let tools: [Tool] = [
+    /// Every tool, with its MCP hints filled in.
+    public static let tools: [Tool] = (coreTools + adminTools).map { t in
+        var t = t
+        t.additive = additiveTools.contains(t.name)
+        t.idempotent = !t.write || idempotentTools.contains(t.name)
+        return t
+    }
+    static let additiveTools: Set<String> = ["create_manual_entry", "record_payment", "create_project"]
+    static let idempotentTools: Set<String> = [
+        "set_customer_note", "update_entry", "set_current_project", "start_tracking", "stop_tracking",
+        "set_invoiced", "update_settings", "update_project",
+    ]
+
+    static let coreTools: [Tool] = [
         Tool(name: "get_status", description: "Whether tracking is running or paused, the latest recorded activity, the current project and client, and this Mac's time zone (the zone days are grouped by when time_zone is not given).",
              schema: schema([:]), write: false),
         Tool(name: "list_clients", description: "Clients (the client names set on projects).", schema: schema([:]), write: false),
@@ -280,6 +302,13 @@ public enum AgentAPI {
             case "create_manual_entry": return try createManual()
             case "start_tracking", "stop_tracking", "pause_tracking": return try tracking(name)
             case "undo": return try undo()
+            case "set_invoiced": return try setInvoiced()
+            case "list_payments": return try listPayments()
+            case "record_payment": return try recordPayment()
+            case "get_settings": return getSettings()
+            case "update_settings": return try updateSettings()
+            case "create_project": return try createProject()
+            case "update_project": return try updateProject()
             default: throw Failure("Unknown tool: \(name)")
             }
         }
@@ -701,7 +730,7 @@ public enum AgentAPI {
             ts.setNote(new) { $0.customerNote = join($0.customerNote, n.customerNote); $0.internalNote = join($0.internalNote, n.internalNote) }
         }
 
-        private func resolveProject(_ state: WorklogState) throws -> String? {
+        func resolveProject(_ state: WorklogState) throws -> String? {
             if let id = string("project_id") {
                 guard state.settings.project(id) != nil else { throw Failure("No project '\(id)'. Use list_projects.") }
                 return id

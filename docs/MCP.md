@@ -44,11 +44,12 @@ Restart the agent. To check the server by hand: `WorklogMCP --version`.
 
 Read: `get_status`, `list_clients`, `list_projects`, `list_entries`, `get_entry`, `list_segments`,
 `get_daily_summary`, `find_issues`, `suggest_note`, `export`, `get_screenshot`, `list_changes`,
-`list_unassigned`.
+`list_unassigned`, `list_payments`, `get_settings`.
 
 Write: `set_customer_note`, `set_internal_note`, `update_entry`, `merge_entries`, `split_entry`,
 `reassign_segments`, `create_manual_entry`, `set_current_project`, `start_tracking`, `stop_tracking`,
-`pause_tracking`, `undo`.
+`pause_tracking`, `set_invoiced`, `record_payment`, `update_settings`, `create_project`,
+`update_project`, `undo`.
 
 Safeguards on every write tool:
 
@@ -58,6 +59,13 @@ Safeguards on every write tool:
   were changed again afterwards.
 - Nothing is ever permanently deleted through MCP; there is no delete tool.
 - Entries marked invoiced are read-only unless `override_invoiced: true` is passed.
+- An agent can't widen its own access or what Worklog records. `update_settings` refuses to turn
+  on agent access, writes or screenshot access, "Draft notes with Claude", window titles, browser
+  pages or screenshots; to remove an excluded app; and to keep screenshots for less time. It can
+  turn those down. `get_settings` says for each setting whether an agent may change it.
+- Every tool carries MCP annotations: `readOnlyHint` for reads, `destructiveHint: false` only for
+  writes that just add something (`create_manual_entry`, `record_payment`, `create_project`), and
+  `idempotentHint` where repeating a call changes nothing more.
 - Writes take the same file lock as the app and change only the fields involved, so nothing is
   lost if the app is open. The app picks the change up within a moment.
 
@@ -110,6 +118,23 @@ Notes on a few tools:
   while the app is open; opening it, and macOS permissions, stay with the user.
 - `export` types: `timesheet`, `sessions`, `everything`. The PDF summary is only in the app.
   Exports go to `~/Library/Application Support/Worklog/exports/` unless `output_dir` is given.
+
+### Invoicing, payments, settings and projects
+
+- `set_invoiced` does what Reports → Invoicing does: `invoiced: true` or `false` for `entry_ids`,
+  or for a date range with optional `client`/`project_id`. Only billable time is marked invoiced
+  (others come back in `skipped_not_billable`). Marking entries as not invoiced needs
+  `override_invoiced: true`.
+- `record_payment` is Record Income: `amount`, optional `date`, `project_id` or `client`, and `note`.
+  It records the payment in Worklog only; no money moves. `list_payments` lists them with totals.
+  Agents can't remove a payment; `undo` reverts one the agent recorded.
+- `update_settings` takes the names `get_settings` shows (`default_rate`, `currency`,
+  `rounding_minutes`, `ask_after_minutes`, `add_excluded_apps`, …). If any one is refused, nothing
+  is changed. Pause and the current project keep their own tools.
+- `create_project` and `update_project` cover name, client, rate (negative = use the default rate),
+  personal (`paid: false`), colour, icon, keywords, repository folder and `archived`. Projects are
+  archived, never deleted, and the last active project can't be archived. A new rate changes the
+  amounts for all of that project's time, past included.
 
 ## 4. Example session
 

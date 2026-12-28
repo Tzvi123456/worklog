@@ -83,21 +83,41 @@ struct ReportsView: View {
 
     // MARK: Controls
 
+    /// One row when the window is wide enough; otherwise the period on its own row and the filters
+    /// and menus on a second, so nothing is cut off (custom dates need the most room).
     private var controls: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                rangeControls
+                Spacer(minLength: 16)
+                actionControls
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) { rangeControls; Spacer(minLength: 0) }
+                HStack(spacing: 10) { actionControls; Spacer(minLength: 0) }
+            }
+        }
+    }
+
+    private var rangeControls: some View {
         HStack(spacing: 10) {
             Picker("Range", selection: $preset) {
                 ForEach(RangePreset.allCases) { Text($0.rawValue).tag($0) }
             }
             .labelsHidden().fixedSize()
             if preset == .custom {
-                DatePicker("From", selection: $customFrom, displayedComponents: .date).labelsHidden()
-                Text("to").foregroundStyle(.secondary)
-                DatePicker("To", selection: $customTo, displayedComponents: .date).labelsHidden()
+                DatePicker("From", selection: $customFrom, displayedComponents: .date).labelsHidden().fixedSize()
+                Text("to").foregroundStyle(.secondary).fixedSize()
+                DatePicker("To", selection: $customTo, displayedComponents: .date).labelsHidden().fixedSize()
             } else {
-                Text(report.periodTitle).foregroundStyle(.secondary)
+                Text(report.periodTitle).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             }
-            Spacer()
-            if model.multiProject { ProjectFilterPicker(selection: $projectFilter) }
+        }
+    }
+
+    private var actionControls: some View {
+        HStack(spacing: 10) {
+            if model.multiProject { ProjectFilterPicker(selection: $projectFilter).fixedSize() }
             Picker("Invoiced", selection: $invoiceFilter) {
                 ForEach(InvoiceFilter.allCases) { Text($0.rawValue).tag($0) }
             }
