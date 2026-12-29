@@ -1,5 +1,10 @@
 # Changes
 
+## 2.3.1
+
+- Labels such as "Invoiced" no longer get squeezed into a tall, unreadable pill next to a long
+  title in the Timeline. The title is shortened instead.
+
 ## 2.3.0
 
 - **Reports fit the window.** With custom dates there wasn't room for all the controls, so the page

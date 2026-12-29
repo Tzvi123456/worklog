@@ -305,12 +305,14 @@ struct IconTitleLabelStyle: LabelStyle {
     }
 }
 
+/// A short label in a pill. It never shrinks or wraps: a long title beside it is shortened instead.
 struct Badge: View {
     let text: String
 
     var body: some View {
         Text(text)
             .font(.caption2.weight(.medium))
+            .lineLimit(1).fixedSize()
             .padding(.horizontal, 6).padding(.vertical, 2)
             .background(Color.primary.opacity(0.07), in: Capsule())
             .foregroundStyle(.secondary)
